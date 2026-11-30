@@ -5,7 +5,7 @@ fact: exit-restart-b 0
 fact: exit-stop-b 0
 fact: exit-stop-b 0
 rowrun: term
-manager 0.0.0 pid P root /rows/case/in
+manager 0.1.0 pid P root /rows/case/in
 subreaper on
 control /rows/case/in/run/alpha/control
 > boot

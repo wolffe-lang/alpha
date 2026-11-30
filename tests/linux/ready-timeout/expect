@@ -2,7 +2,7 @@ rowrun: container SigBlk 0000000000000000 SigIgn 0000000000000000
 rowrun: manager
 rowrun: gap 'a: do fork 1' to 'a: timer ready-timeout' in its window
 rowrun: term
-manager 0.0.0 pid P root /rows/case/in
+manager 0.1.0 pid P root /rows/case/in
 subreaper on
 control /rows/case/in/run/alpha/control
 > boot

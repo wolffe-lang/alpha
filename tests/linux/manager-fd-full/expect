@@ -8,7 +8,7 @@ client: a: running, pid P
 fact: exit-status-a 0
 fact: accept-refused 1
 rowrun: term
-manager 0.0.0 pid P root /rows/case/in
+manager 0.1.0 pid P root /rows/case/in
 subreaper on
 control /rows/case/in/run/alpha/control
 > boot

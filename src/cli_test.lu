@@ -25,7 +25,7 @@ fn main() -> int {
     var bad = 0
     bad += check("no-args", "", "", cli.usage(), 2)
     bad += check("help", "--help", cli.usage(), "", 0)
-    bad += check("version", "--version", "alpha 0.0.0\n", "", 0)
+    bad += check("version", "--version", "alpha 0.1.0\n", "", 0)
     bad += check("help-extra", "--help now", "", "alpha: --help takes no argument\n", 2)
     bad += check("version-extra", "--version 2", "", "alpha: --version takes no argument\n", 2)
     bad += check(

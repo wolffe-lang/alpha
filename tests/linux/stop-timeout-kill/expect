@@ -2,7 +2,7 @@ rowrun: container SigBlk 0000000000000000 SigIgn 0000000000000000
 rowrun: manager
 rowrun: term
 rowrun: gap 'a: do signal group TERM' to 'a: do kill group' in its window
-manager 0.0.0 pid P root /rows/case/in
+manager 0.1.0 pid P root /rows/case/in
 subreaper on
 control /rows/case/in/run/alpha/control
 > boot
