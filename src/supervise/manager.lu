@@ -13,6 +13,7 @@ use std.time
 // the machine answers is done in order before the next wait; what the
 // machine says, and what the manager did, goes to standard error, one
 // `alpha: ` line each, with the services' "log" output beside it.
+use cli
 use machine
 use sys
 use unit
@@ -1048,7 +1049,7 @@ pub fn manager(root: str, control_at: str, kmsg: bool) -> int {
         accept_said: false,
         kmsg: kmsg,
     }
-    say(m, "manager 0.0.0 pid {env.pid()} root {root}")
+    say(m, "manager {cli.version()} pid {env.pid()} root {root}")
     let sr = sys.subreaper()
     if sr == 0 {
         m.reaper = true
