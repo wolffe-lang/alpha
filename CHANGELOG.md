@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The toolchain moves to wolf 0.2.42, pinned by digest, and the std pin to wolf-std `d58f9e1c`, the std 0.2.42
+  bundles; lupin stays 0.1.63. The std move grows `std.fs` and changes no other module. Nothing in alpha's own code
+  changes.
 - The toolchain moves to wolf 0.2.41 and lupin 0.1.63, pinned by digest; the std pin stays wolf-std `c339a471`.
   Nothing in alpha's own code changes.
 - `tools/check-public-text` is now the check every repository of the organization carries, pinned by digest in
