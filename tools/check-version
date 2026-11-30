@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""check-version: alpha's version has one source.
+
+    tools/check-version [--root DIR] [--alpha BIN]
+    tools/check-version --print        the manifest's version, nothing else
+    tools/check-version --self-test
+
+The package manifest (src/wolf.pkg) names the version, and one function,
+`version()` in src/cli/cli.lu, holds it for the program: `alpha --version`
+prints it and the manager's first line says it. This check fails when:
+
+- the manifest has no `version` field or more than one
+  (`version-manifest-field-count`), or src/cli/cli.lu has no `version()`
+  returning one string literal or more than one (`version-function-count`);
+- the two disagree (`version-source-disagree`);
+- the version is not three dotted numbers, or is 0.0.0, which no release
+  carries (`version-shape`, `version-zero`);
+- a program source other than a test writes the number a second time, as
+  `alpha N.N.N` or `manager N.N.N` (`version-second-literal`);
+- an expected output written for the version names another one: the cli test
+  in src/cli_test.lu, the golden tests/unit/cli/version/stdout and every
+  `manager N.N.N` line in tests/linux/*/expect (`version-golden-stale`), so a
+  bump that leaves a golden behind is named here, before the rows that need
+  a build or a container run.
+
+With --alpha it also runs `BIN --version` and requires exactly `alpha VERSION`
+and a newline (`version-printed-disagrees`). Every failure is printed as
+`FAIL <word> <detail>`; the last line is `PASS version VERSION` when none.
+Exit 0 when nothing failed, 1 otherwise.
+"""
+import argparse
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+FUNCTION = re.compile(r'pub fn version\(\) -> str \{\s*"([^"]*)"\s*\}')
+SHAPE = re.compile(r'[0-9]+\.[0-9]+\.[0-9]+')
+SECOND = re.compile(r'\b(?:alpha|manager) [0-9]+\.[0-9]+\.[0-9]+')
+CLI_TEST = re.compile(r'"--version", "alpha ([^"\\]*)\\n"')
+MANAGER_LINE = re.compile(r'\bmanager ([0-9]+\.[0-9]+\.[0-9]+) pid ')
+
+
+def manifest_version(root, fails):
+    text = re.sub(r'//[^\n]*', '', (root / 'src/wolf.pkg').read_text(encoding='utf-8'))
+    fields = re.findall(r'\bversion\s*:\s*"([^"]*)"', text)
+    if len(fields) != 1:
+        fails.append('version-manifest-field-count %d' % len(fields))
+        return None
+    return fields[0]
+
+
+def source_version(root, fails):
+    found = FUNCTION.findall((root / 'src/cli/cli.lu').read_text(encoding='utf-8'))
+    if len(found) != 1:
+        fails.append('version-function-count %d' % len(found))
+        return None
+    return found[0]
+
+
+def goldens(root, version, fails):
+    """Every expected output that names alpha's own version must name this one."""
+    seen = 0
+    cli_test = root / 'src/cli_test.lu'
+    if cli_test.is_file():
+        for have in CLI_TEST.findall(cli_test.read_text(encoding='utf-8')):
+            seen += 1
+            if have != version:
+                fails.append('version-golden-stale src/cli_test.lu %s' % have)
+    stdout = root / 'tests/unit/cli/version/stdout'
+    if stdout.is_file():
+        seen += 1
+        have = stdout.read_text(encoding='utf-8')
+        if have != 'alpha %s\n' % version:
+            fails.append('version-golden-stale tests/unit/cli/version/stdout %r' % have)
+    for expect in sorted((root / 'tests/linux').glob('*/expect')):
+        for have in MANAGER_LINE.findall(expect.read_text(encoding='utf-8')):
+            seen += 1
+            if have != version:
+                fails.append('version-golden-stale %s %s' % (expect.relative_to(root).as_posix(), have))
+    return seen
+
+
+def check(root, binary=None):
+    fails = []
+    manifest = manifest_version(root, fails)
+    source = source_version(root, fails)
+    version = manifest
+    if manifest is not None and source is not None and manifest != source:
+        fails.append('version-source-disagree manifest=%s source=%s' % (manifest, source))
+    if version is not None:
+        if not SHAPE.fullmatch(version):
+            fails.append('version-shape %r' % version)
+        elif version == '0.0.0':
+            fails.append('version-zero %s' % version)
+    for path in sorted((root / 'src').rglob('*.lu')):
+        if path.name.endswith('_test.lu') or path.relative_to(root).as_posix() == 'src/cli/cli.lu':
+            continue
+        if SECOND.search(path.read_text(encoding='utf-8')):
+            fails.append('version-second-literal %s' % path.relative_to(root).as_posix())
+    seen = goldens(root, version, fails) if version is not None else 0
+    if binary:
+        if not pathlib.Path(binary).is_file():
+            fails.append('version-binary-missing %s' % binary)
+        else:
+            out = subprocess.run([binary, '--version'], capture_output=True, text=True)
+            if out.returncode != 0 or out.stdout != 'alpha %s\n' % version:
+                fails.append('version-printed-disagrees manifest=%s printed=%r status=%d'
+                             % (version, out.stdout, out.returncode))
+    for fail in fails:
+        print('FAIL ' + fail)
+    if fails:
+        return 1
+    print('PASS version %s (%d expected outputs agree%s)' % (version, seen, ', printed' if binary else ''))
+    return 0
+
+
+def tree(base, pkg='1.2.3', fn='1.2.3', golden=None, extra=''):
+    (base / 'src/cli').mkdir(parents=True)
+    (base / 'src/supervise').mkdir()
+    (base / 'tests/unit/cli/version').mkdir(parents=True)
+    (base / 'tests/linux/row').mkdir(parents=True)
+    (base / 'src/wolf.pkg').write_text('pkg {\n    name: "alpha",\n    version: "%s", // the one\n}\n' % pkg)
+    (base / 'src/cli/cli.lu').write_text('pub fn version() -> str {\n    "%s"\n}\n' % fn)
+    (base / 'src/cli_test.lu').write_text('check("version", "--version", "alpha %s\\n", "", 0)\n' % (golden or fn))
+    (base / 'tests/unit/cli/version/stdout').write_text('alpha %s\n' % (golden or fn))
+    (base / 'tests/linux/row/expect').write_text('manager %s pid P root /in\n' % (golden or fn))
+    (base / 'src/supervise/manager.lu').write_text(extra or 'say(m, "manager {cli.version()} pid")\n')
+
+
+def self_test():
+    cases = [
+        ('agree', {}, None),
+        ('version-source-disagree', {'pkg': '1.2.4'}, 'version-source-disagree manifest=1.2.4 source=1.2.3'),
+        ('version-zero', {'pkg': '0.0.0', 'fn': '0.0.0'}, 'version-zero 0.0.0'),
+        ('version-shape', {'pkg': '1.2', 'fn': '1.2'}, "version-shape '1.2'"),
+        ('version-second-literal', {'extra': 'say(m, "manager 1.2.3 pid")\n'},
+         'version-second-literal src/supervise/manager.lu'),
+        ('version-golden-stale', {'golden': '1.2.2'}, 'version-golden-stale tests/linux/row/expect 1.2.2'),
+    ]
+    bad = 0
+    for name, kw, want in cases:
+        with tempfile.TemporaryDirectory() as t:
+            base = pathlib.Path(t)
+            tree(base, **kw)
+            lines = []
+            real = sys.stdout
+            try:
+                sys.stdout = Capture(lines)
+                rc = check(base)
+            finally:
+                sys.stdout = real
+            text = ''.join(lines)
+            ok = (rc == 0 and want is None) or (rc == 1 and want is not None and ('FAIL ' + want) in text)
+            print('%s version-self-test/%s' % ('PASS' if ok else 'FAIL', name))
+            bad += not ok
+    with tempfile.TemporaryDirectory() as t:
+        base = pathlib.Path(t)
+        tree(base)
+        (base / 'src/wolf.pkg').write_text('pkg { version: "1.2.3", version: "1.2.3" }\n')
+        lines = []
+        real = sys.stdout
+        try:
+            sys.stdout = Capture(lines)
+            rc = check(base)
+        finally:
+            sys.stdout = real
+        ok = rc == 1 and 'FAIL version-manifest-field-count 2' in ''.join(lines)
+        print('%s version-self-test/two-fields' % ('PASS' if ok else 'FAIL'))
+        bad += not ok
+    return 1 if bad else 0
+
+
+class Capture:
+    def __init__(self, lines):
+        self.lines = lines
+
+    def write(self, text):
+        self.lines.append(text)
+
+    def flush(self):
+        pass
+
+
+def main():
+    p = argparse.ArgumentParser(description='alpha has one version.')
+    p.add_argument('--root', type=pathlib.Path, default=ROOT)
+    p.add_argument('--alpha', metavar='BIN')
+    p.add_argument('--print', action='store_true')
+    p.add_argument('--self-test', action='store_true')
+    a = p.parse_args()
+    if a.self_test:
+        return self_test()
+    if a.print:
+        fails = []
+        version = manifest_version(a.root, fails)
+        if version is None:
+            print('FAIL ' + fails[0])
+            return 1
+        print(version)
+        return 0
+    return check(a.root, a.alpha)
+
+
+if __name__ == '__main__':
+    sys.exit(main())
