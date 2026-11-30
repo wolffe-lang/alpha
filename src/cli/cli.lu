@@ -32,9 +32,11 @@ pub struct Outcome {
 /// The control socket a client talks to when it names none.
 pub const CONTROL: str = "/run/alpha/control"
 
-/// alpha's version, printed by `alpha --version`.
+/// alpha's version, printed by `alpha --version` and in the manager's first
+/// line. src/wolf.pkg names the same one; tools/check-version holds the two,
+/// and every expected output that names it, together.
 pub fn version() -> str {
-    "0.0.0"
+    "0.1.0"
 }
 
 /// The usage text, printed by `alpha --help` and on a usage error.
