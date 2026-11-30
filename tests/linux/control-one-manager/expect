@@ -1,13 +1,13 @@
 rowrun: container SigBlk 0000000000000000 SigIgn 0000000000000000
 rowrun: manager
-again: alpha: manager 0.0.0 pid P root /rows/case/in
+again: alpha: manager 0.1.0 pid P root /rows/case/in
 again: alpha: subreaper on
 again: alpha: manager: another manager answers at /rows/case/in/run/alpha/control
 again: exit 1
 client: a: running, pid P
 fact: exit-status-a 0
 rowrun: term
-manager 0.0.0 pid P root /rows/case/in
+manager 0.1.0 pid P root /rows/case/in
 subreaper on
 control /rows/case/in/run/alpha/control
 > boot

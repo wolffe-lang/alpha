@@ -6,7 +6,7 @@ rowrun: gap 'a: do fork 3' to 'a: do fork 4' in its window
 rowrun: gap 'a: do fork 4' to 'a: do fork 5' in its window
 rowrun: gap 'a: do fork 5' to 'a: do fork 6' in its window
 rowrun: term
-manager 0.0.0 pid P root /rows/case/in
+manager 0.1.0 pid P root /rows/case/in
 subreaper on
 control /rows/case/in/run/alpha/control
 > boot

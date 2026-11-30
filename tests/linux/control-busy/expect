@@ -7,7 +7,7 @@ fact: exit-as-1000-tool-flood-CONTROL-70000 0
 client: a: running, pid P
 fact: exit-status-a 0
 rowrun: term
-manager 0.0.0 pid P root /rows/case/in
+manager 0.1.0 pid P root /rows/case/in
 subreaper on
 control /rows/case/in/run/alpha/control
 > boot
