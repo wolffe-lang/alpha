@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- alpha's version is 0.1.0, in `src/wolf.pkg` and in `version()` (`src/cli/cli.lu`); `alpha --version` and the
+  manager's first line say it, the manager's from that one function rather than a second copy of the number.
+  `tools/check-version` fails when the two disagree, when the version is 0.0.0, when a program source writes the
+  number again, or when an expected output (the cli test, the version golden, a Linux row's manager line) names
+  another one; with `--alpha BIN` it also runs the binary. The gauntlet and the linux job run it.
 - The toolchain moves to wolf 0.2.42, pinned by digest, and the std pin to wolf-std `d58f9e1c`, the std 0.2.42
   bundles; lupin stays 0.1.63. The std move grows `std.fs` and changes no other module. Nothing in alpha's own code
   changes.
