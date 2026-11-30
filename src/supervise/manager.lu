@@ -1049,7 +1049,7 @@ pub fn manager(root: str, control_at: str, kmsg: bool) -> int {
         accept_said: false,
         kmsg: kmsg,
     }
-    say(m, "manager {cli.version()} pid {env.pid()} root {root}")
+    say(m, "manager 0.1.0 pid {env.pid()} root {root}")
     let sr = sys.subreaper()
     if sr == 0 {
         m.reaper = true
