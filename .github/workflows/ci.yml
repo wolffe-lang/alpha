@@ -85,6 +85,15 @@ jobs:
       - name: membrane
         if: ${{ !cancelled() }}
         run: python3 -I tools/check-membrane
+      - name: version-self-test
+        if: ${{ !cancelled() }}
+        run: python3 -I tools/check-version --self-test
+      - name: version
+        if: ${{ !cancelled() }}
+        run: python3 -I tools/check-version
+      - name: version-printed
+        if: ${{ !cancelled() }}
+        run: python3 -I tools/check-version --alpha target/native/alpha
       - name: static
         if: ${{ !cancelled() }}
         run: tools/check-static
