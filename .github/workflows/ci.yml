@@ -70,6 +70,9 @@ jobs:
           key: alpha-wolf-bin-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('wolf-toolchain.toml') }}
       - name: fetch
         run: tools/fetch-toolchain
+      - name: fetch-retry
+        if: ${{ !cancelled() }}
+        run: python3 -I ci/fetch-retry-test.py
       - name: fmt
         if: ${{ !cancelled() }}
         run: tools/check-fmt
