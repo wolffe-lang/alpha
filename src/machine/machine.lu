@@ -99,6 +99,7 @@ pub struct Set {
     order: List[int],
     now: int,
     booted: bool,
+    ending: bool,
     reached: List[bool],
     left: List[int],
     out: List[byte],
@@ -272,6 +273,7 @@ pub fn new_set(specs: List[Spec]) -> Set {
         order: sorted_names(names),
         now: 0,
         booted: false,
+        ending: false,
         reached: reached,
         left: List[int](),
         out: List[byte](),
@@ -756,6 +758,10 @@ fn evaluate(mut s: Set, i: int) -> bool {
         return true
     }
     s.runs[i].pending = false
+    if s.ending {
+        set_state(mut s, i, ST_INACTIVE, "stopped by request")
+        return true
+    }
     s.runs[i].main_alive = false
     s.runs[i].group_empty = true
     s.runs[i].t_ready = s.now + sp.ready_timeout
@@ -791,6 +797,11 @@ fn count_start(mut s: Set, i: int) {
 }
 
 fn fork(mut s: Set, i: int) {
+    if s.ending {
+        s.runs[i].t_ready = NO_TIME
+        set_state(mut s, i, ST_INACTIVE, "stopped by request")
+        return
+    }
     s.runs[i].inv += 1
     count_start(mut s, i)
     s.runs[i].phase = PH_EXEC
@@ -892,6 +903,10 @@ fn restart_rule(mut s: Set, i: int) {
     let sp = copy s.specs[i]
     let cause = text_of(s.runs[i].end_cause)
     let fail = s.runs[i].end_fail
+    if s.ending {
+        set_state(mut s, i, ST_INACTIVE, cause)
+        return
+    }
     let applies = sp.restart == RESTART_ALWAYS || sp.restart == RESTART_ON_FAILURE && fail
     if !applies {
         set_state(mut s, i, if fail then ST_FAILED else ST_INACTIVE, cause)
@@ -978,6 +993,22 @@ fn stop_unit(mut s: Set, i: int, next: int) {
     }
 }
 
+/// The manager stops its units for good (2.4): from here on no unit's
+/// program is started. A left unit whose program has not run yet stays
+/// down; one that runs is not touched. The others' stops are requests of
+/// their own.
+pub fn shutdown(mut s: Set) {
+    s.ending = true
+    for i in order_of(s) {
+        let st = s.runs[i].state
+        let ph = s.runs[i].phase
+        let unborn = st == ST_STARTING && (ph == PH_CHECK || ph == PH_PRE)
+        if s.specs[i].leave && (unborn || st == ST_WAITING || st == ST_BACKOFF) {
+            stop_unit(mut s, i, NEXT_REQUEST)
+        }
+    }
+}
+
 fn restart_unit(mut s: Set, i: int) {
     let st = s.runs[i].state
     if st == ST_INVALID {
@@ -986,6 +1017,10 @@ fn restart_unit(mut s: Set, i: int) {
     }
     if s.specs[i].trigger {
         refuse(mut s, i, "unsupported")
+        return
+    }
+    if s.ending {
+        refuse(mut s, i, "stopping")
         return
     }
     if st == ST_RUNNING ||
@@ -1193,6 +1228,8 @@ fn on_event(mut s: Set, verb: str, i: int, words: List[str]) {
             refuse(mut s, i, "not-loaded")
         } else if sp.trigger {
             refuse(mut s, i, "unsupported")
+        } else if s.ending {
+            refuse(mut s, i, "stopping")
         } else {
             request_start(mut s, i, true)
         }
@@ -1341,6 +1378,8 @@ pub fn feed(mut s: Set, line: str) {
     let verb = words[1]
     if verb == "boot" {
         boot(mut s)
+    } else if verb == "shutdown" {
+        shutdown(mut s)
     } else if verb == "end" {
         for i in order_of(s) {
             summary(mut s, i)

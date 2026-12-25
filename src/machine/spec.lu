@@ -58,6 +58,7 @@ pub struct Spec {
     stage: str,
     enabled: bool,
     trigger: bool,
+    leave: bool,
     loaded: bool,
 }
 
@@ -89,6 +90,7 @@ pub fn spec(name: str) -> Spec {
         stage: "multi-user",
         enabled: false,
         trigger: false,
+        leave: false,
         loaded: true,
     }
 }
@@ -158,6 +160,8 @@ pub fn spec_of(l: unit.Loaded) -> Spec {
                 s.stop_timeout = ms_of(v.text, s.stop_timeout)
             } else if it.key == "stop_scope" && v.text == "main" {
                 s.stop_scope = SCOPE_MAIN
+            } else if it.key == "shutdown" {
+                s.leave = v.text == "leave"
             } else if it.key == "stop_signal" {
                 s.stop_signal = v.text
             } else if it.key == "pre" {

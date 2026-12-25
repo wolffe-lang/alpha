@@ -26,6 +26,8 @@
 //   main-found U, main-lost U TEXT   ready = "forked": the main process
 //   group-empty U              the unit's process group has no member
 //   stop-exec-ended U ..., post-stop-ended U ..., reload-ended U ...
+//   shutdown                   the manager stops its units for good (2.4): no
+//                              program is started from here on
 //   end                        every unit's state, and stop
 //
 // The transcript: `@T > LINE` echoes each line; `@T U: A -> B (CAUSE)` is a
