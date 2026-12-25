@@ -49,6 +49,11 @@
 //                      not hold, so it can open nothing more until fd-free;
 //                      the two numbers go to standard error
 //   fd-free            put the manager's soft descriptor limit back
+//   procs-full         start processes that only wait until the host gives
+//                      no more (the container's own cap), so nothing in the
+//                      container can fork until procs-free; again, take what
+//                      has come free since
+//   procs-free         end them all
 //   levels             the levels the manager's lines came with:
 //                      `fact: unprefixed N` (its lines with none),
 //                      `fact: own-level N` (its first line's), and
@@ -121,6 +126,8 @@ struct Run {
     fds: int,
     fd_soft: int,
     limit: int,
+    fill_pids: List[int],
+    fill_slots: List[int],
     watch: process.Child,
     watch_pid: int,
     watch_pipe: fs.File,
@@ -639,6 +646,37 @@ fn fd_free(r: Run) {
     }
 }
 
+// Processes that only wait, until a fork is refused; at most 4096, so a
+// container with no cap says so instead of filling its host.
+fn procs_full(mut r: Run) {
+    let had = r.fill_pids.len
+    while r.fill_pids.len < 4096 {
+        let f = process.fork() else |e| {
+            eprint(
+                "rowrun: procs-full: {r.fill_pids.len - had} started, then {e} (errno {os_error()})",
+            )
+            return
+        }
+        if process.is_child(f) {
+            while true {
+                time.sleep(time.millis(60000))
+            }
+        }
+        (mut r.fill_pids).push(f.pid)
+        (mut r.fill_slots).push(f.child.slot)
+    }
+    print("rowrun: procs-full: the container has no cap on processes")
+}
+
+fn procs_free(mut r: Run) {
+    for k in 0..r.fill_pids.len {
+        signal.send(r.fill_pids[k], signal.host(9)) else |_| {}
+        let _ = process.wait_status(take process.Child { slot: r.fill_slots[k] }) else -1
+    }
+    (mut r.fill_pids).clear()
+    (mut r.fill_slots).clear()
+}
+
 fn rss_of(pid: int) -> int {
     let status = fs.read_text("/proc/{pid}/status") else ""
     let v = status_field(status, "VmRSS")
@@ -1127,6 +1165,8 @@ fn main() -> int {
         fds: 0,
         fd_soft: -1,
         limit: 20000,
+        fill_pids: List[int](),
+        fill_slots: List[int](),
         watch: process.Child { slot: -1 },
         watch_pid: 0,
         watch_pipe: fs.File { fd: -1 },
@@ -1242,6 +1282,12 @@ fn main() -> int {
         } else if verb == "fd-free" {
             print("rowrun: fd-free")
             fd_free(r)
+        } else if verb == "procs-full" {
+            print("rowrun: procs-full")
+            procs_full(mut r)
+        } else if verb == "procs-free" {
+            print("rowrun: procs-free")
+            procs_free(mut r)
         } else if verb == "rss-mark" {
             r.rss = rss_of(r.pid)
         } else if verb == "rss-check" && w.len == 2 {
