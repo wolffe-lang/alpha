@@ -1,0 +1,9 @@
+manager
+until b: starting -> running
+client start a
+until a: starting -> backoff
+client stop b
+until a: starting -> running
+sleep 300
+term
+exit

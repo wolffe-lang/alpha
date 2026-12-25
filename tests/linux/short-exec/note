@@ -1,0 +1,1 @@
+The exec itself is refused: the service's user already has more processes than the unit's nproc allows (EAGAIN). It waits by the restart rule and runs once the other service of that user has ended.

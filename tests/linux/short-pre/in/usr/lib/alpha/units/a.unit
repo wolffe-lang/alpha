@@ -1,0 +1,11 @@
+alpha = 1
+
+[run]
+exec = ["/rows/bin/probe", "forever"]
+user = "svc"
+restart = "always"
+backoff = ["1s", "2s"]
+pre = ["/rows/bin/probe", "say", "pre ran"]
+
+[limits]
+nproc = 0

@@ -1,0 +1,48 @@
+rowrun: container SigBlk 0000000000000000 SigIgn 0000000000000000
+rowrun: manager
+rowrun: procs-full
+rowrun: signal a KILL
+rowrun: procs-full
+rowrun: procs-free
+rowrun: term
+manager 0.1.0 pid P root /rows/case/in
+subreaper on
+control /rows/case/in/run/alpha/control
+> boot
+stage early reached
+stage base reached
+stage network reached
+stage time reached
+stage multi-user reached
+stopping every unit (TERM)
+exit 0
+a: inactive -> starting
+a: do check
+> checked a
+a: do fork 1
+a: pid P
+> exec-ok a
+a: starting -> running
+> main-ended a signal KILL
+a: running -> backoff (killed by signal KILL; next start @T)
+a: timer backoff
+a: backoff -> starting
+a: do check
+> checked a
+a: do fork 2
+> start-short a no process
+a: starting -> backoff (cannot start: no process; next start @T)
+a: timer backoff
+a: backoff -> starting
+a: do check
+> checked a
+a: do fork 3
+a: pid P
+> exec-ok a
+a: starting -> running
+> stop a
+a: running -> stopping
+a: do signal main TERM
+> main-ended a signal TERM
+a: stopping -> inactive (stopped by request)
+rowrun: manager exit 0

@@ -1,0 +1,12 @@
+manager
+until a: starting -> running
+procs-full
+signal a KILL
+until a: running -> backoff
+procs-full
+until cannot start: no process
+procs-free
+until a: do fork 3
+sleep 300
+term
+exit

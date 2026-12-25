@@ -1,0 +1,1 @@
+The manager has no descriptor left when a killed service falls due: the start cannot even read its facts. It waits by the restart rule and the service runs again once descriptors are free.

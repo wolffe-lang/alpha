@@ -1,0 +1,8 @@
+alpha = 1
+enable = true
+
+[run]
+exec = ["/rows/bin/probe", "forever"]
+restart = "always"
+backoff = ["1s", "2s"]
+stop_scope = "main"
