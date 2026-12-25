@@ -1,1 +1,1 @@
-The container has no process left when a killed service falls due: the fork is refused. It waits by the restart rule and the service runs again once processes end. The second procs-full takes the place the killed service left.
+The container has no process left when a killed service falls due: the fork is refused. It waits by the restart rule and the service runs again once processes end. The second procs-full takes the place the killed service left. The refused attempt leaves no descriptor behind.

@@ -4,6 +4,7 @@ rowrun: procs-full
 rowrun: signal a KILL
 rowrun: procs-full
 rowrun: procs-free
+fact: fd-growth none
 rowrun: term
 manager 0.1.0 pid P root /rows/case/in
 subreaper on
