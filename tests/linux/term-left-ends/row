@@ -1,0 +1,10 @@
+limit 5000
+manager
+until l: starting -> running
+until s: starting -> running
+term
+until s: running -> stopping
+signal l TERM
+until s: stopping -> inactive
+exit
+count l-starts l: do fork

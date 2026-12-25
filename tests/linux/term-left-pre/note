@@ -1,0 +1,1 @@
+TERM while a left unit's pre runs, and would run for ever: pre is killed, the unit's program is never started, and the manager exits at once instead of waiting out the ready timeout.

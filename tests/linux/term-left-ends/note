@@ -1,0 +1,1 @@
+During the manager's shutdown a left unit (shutdown = "leave") gets TERM itself and ends, while another unit ignores TERM until its stop_timeout of 2 s. The left unit's backoff, 300 ms, passes in between: it is not started again.

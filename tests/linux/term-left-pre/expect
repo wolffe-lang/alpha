@@ -1,0 +1,25 @@
+rowrun: container SigBlk 0000000000000000 SigIgn 0000000000000000
+rowrun: manager
+rowrun: term
+manager 0.1.0 pid P root /rows/case/in
+subreaper on
+control /rows/case/in/run/alpha/control
+> boot
+stage early reached
+stage base reached
+stage network reached
+stage time reached
+stopping every unit (TERM)
+stage multi-user reached
+exit 0
+l: inactive -> starting
+l: do check
+> checked l
+l: do pre
+l: pre pid P
+l: starting -> stopping
+l: do kill pre
+> pre-ended l signal KILL
+l: stopping -> inactive (stopped by request)
+rowrun: manager exit 0
+fact: l-starts 0
