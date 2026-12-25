@@ -47,18 +47,22 @@ pub struct Plan {
 }
 
 /// A plan, or why the start goes no further: `skipped` for a false
-/// condition (its text in `why`), else a refused fact.
+/// condition (its text in `why`), `short` for a fact that could not be read
+/// for want of what `shortage` names, else a refused fact.
 pub struct Prepared {
     ok: bool,
     skipped: bool,
+    short: bool,
     why: str,
     plan: Plan,
 }
 
 /// A started child: its process, and the read ends of its status pipe
-/// and (for `ready = "fd:N"`) its readiness pipe.
+/// and (for `ready = "fd:N"`) its readiness pipe. Not `ok`, `why` says what
+/// failed, and `short` that it is what `shortage` names.
 pub struct Started {
     ok: bool,
+    short: bool,
     why: str,
     pid: int,
     child: process.Child,
@@ -86,11 +90,35 @@ fn empty_plan(name: str) -> Plan {
 }
 
 fn refused(name: str, why: str) -> Prepared {
-    Prepared { ok: false, skipped: false, why: why, plan: empty_plan(name) }
+    Prepared { ok: false, skipped: false, short: false, why: why, plan: empty_plan(name) }
 }
 
+fn too_short(name: str, what: str) -> Prepared {
+    Prepared { ok: false, skipped: false, short: true, why: what, plan: empty_plan(name) }
+}
+
+/// What the host had none of, by the error number of a call it refused:
+/// EAGAIN, ENOMEM, ENFILE and EMFILE pass when something else ends, so the
+/// restart rule applies to such a start (docs/CONTROL-1.md 1.2). "" for any
+/// other number, 0 included.
+pub fn shortage(number: int) -> str {
+    if number == 11 {
+        return "no process"
+    }
+    if number == 12 {
+        return "no memory"
+    }
+    if number == 23 || number == 24 {
+        return "no descriptor"
+    }
+    ""
+}
+
+/// The words the child writes on its status pipe before a shortage's name.
+pub const SHORT: str = "short: "
+
 fn skipped(name: str, why: str) -> Prepared {
-    Prepared { ok: false, skipped: true, why: why, plan: empty_plan(name) }
+    Prepared { ok: false, skipped: true, short: false, why: why, plan: empty_plan(name) }
 }
 
 fn item(l: unit.Loaded, table: str, key: str) -> int {
@@ -115,10 +143,24 @@ fn list_of(l: unit.Loaded, table: str, key: str) -> List[str] {
     copy l.items[i].value.items
 }
 
-// The colon-separated fields of the line of `file` (under `root`) whose
-// first field is `name`, or an empty list.
-fn account(root: str, file: str, name: str) -> List[str] {
-    let text = fs.read_text(root + file) else ""
+// A file a start reads: its text ("" when it cannot be read), and the
+// shortage that kept it from being read, or "".
+struct Read {
+    text: str,
+    short: str,
+}
+
+fn read_file(path: str) -> Read {
+    let text = fs.read_text(path) else |e| {
+        let n = os_error()
+        return Read { text: "", short: if "{e}" == "io" then shortage(n) else "" }
+    }
+    Read { text: text, short: "" }
+}
+
+// The colon-separated fields of the line of `text` (a passwd or group
+// file's) whose first field is `name`, or an empty list.
+fn account(text: str, name: str) -> List[str] {
     for line in text.lines() {
         let fields = line.split(":")
         if fields.len > 0 && fields[0] == name {
@@ -209,7 +251,11 @@ fn conditions(l: unit.Loaded) -> Prepared {
     let has = list_of(l, "condition", "cmdline_has")
     let lacks = list_of(l, "condition", "cmdline_lacks")
     if has.len > 0 || lacks.len > 0 {
-        let cmdline = fs.read_text("/proc/cmdline") else |_| {
+        let cmdline = fs.read_text("/proc/cmdline") else |e| {
+            let n = os_error()
+            if "{e}" == "io" && shortage(n) != "" {
+                return too_short(name, shortage(n))
+            }
             return refused(name, "[condition] needs /proc/cmdline, which this kernel does not have")
         }
         var words = List[str]()
@@ -235,7 +281,7 @@ fn conditions(l: unit.Loaded) -> Prepared {
             }
         }
     }
-    Prepared { ok: true, skipped: false, why: "", plan: empty_plan(name) }
+    Prepared { ok: true, skipped: false, short: false, why: "", plan: empty_plan(name) }
 }
 
 /// The plan of `l`'s start without its conditions: the facts and the
@@ -266,7 +312,17 @@ pub fn plan_of(root: str, l: unit.Loaded, invocation: int) -> Prepared {
     var plan = empty_plan(name)
     plan.argv = argv
     let user = text_of(l, "run", "user", "root")
-    let pw = account(root, "/etc/passwd", user)
+    // An account file that cannot be read for want of a descriptor or of
+    // memory says nothing about the account.
+    let users = read_file(root + "/etc/passwd")
+    if users.short != "" {
+        return too_short(name, users.short)
+    }
+    let lines = read_file(root + "/etc/group")
+    if lines.short != "" {
+        return too_short(name, lines.short)
+    }
+    let pw = account(users.text, user)
     if pw.len < 7 && user != "root" {
         return refused(name, "user {user} is not in /etc/passwd")
     }
@@ -276,7 +332,7 @@ pub fn plan_of(root: str, l: unit.Loaded, invocation: int) -> Prepared {
     let shell = if pw.len >= 7 then pw[6] else "/bin/sh"
     let group = text_of(l, "run", "group", "")
     if group != "" {
-        let gr = account(root, "/etc/group", group)
+        let gr = account(lines.text, group)
         if gr.len < 3 && group != "root" {
             return refused(name, "group {group} is not in /etc/group")
         }
@@ -286,15 +342,14 @@ pub fn plan_of(root: str, l: unit.Loaded, invocation: int) -> Prepared {
     add_int(mut groups, plan.gid)
     if item(l, "run", "groups") >= 0 {
         for g in list_of(l, "run", "groups") {
-            let gr = account(root, "/etc/group", g)
+            let gr = account(lines.text, g)
             if gr.len < 3 && g != "root" {
                 return refused(name, "group {g} is not in /etc/group")
             }
             add_int(mut groups, if gr.len >= 3 then int_of(gr[2]) else 0)
         }
     } else {
-        let text = fs.read_text(root + "/etc/group") else ""
-        for line in text.lines() {
+        for line in lines.text.lines() {
             let f = line.split(":")
             if f.len >= 4 {
                 for m in f[3].split(",") {
@@ -322,6 +377,10 @@ pub fn plan_of(root: str, l: unit.Loaded, invocation: int) -> Prepared {
     let env_file = text_of(l, "run", "env_file", "")
     if env_file != "" {
         let text = fs.read_text(env_file) else |e| {
+            let n = os_error()
+            if "{e}" == "io" && shortage(n) != "" {
+                return too_short(name, shortage(n))
+            }
             return refused(name, "env_file: {env_file} cannot be read: {e}")
         }
         for line in text.lines() {
@@ -353,7 +412,7 @@ pub fn plan_of(root: str, l: unit.Loaded, invocation: int) -> Prepared {
     if ready.starts_with("fd:") {
         plan.ready_fd = ready[3..ready.len].to_int() else 0
     }
-    Prepared { ok: true, skipped: false, why: "", plan: plan }
+    Prepared { ok: true, skipped: false, short: false, why: "", plan: plan }
 }
 
 fn open_out(kind: int) -> fs.File ! {not_found, denied, exists, invalid, io} {
@@ -422,10 +481,14 @@ fn child_steps(p: Plan) -> str {
     ""
 }
 
-fn failed_start(why: str) -> Started {
+// A start that failed at `step` with the error `e`, `n` its number: `io`
+// with a number `shortage` knows is a shortage.
+fn failed_start(step: str, e: str, n: int) -> Started {
+    let what = if e == "io" then shortage(n) else ""
     Started {
         ok: false,
-        why: why,
+        short: what != "",
+        why: if what != "" then what else "{step}: {e}",
         pid: 0,
         child: process.Child { slot: -1 },
         status: fs.File { fd: -1 },
@@ -434,23 +497,42 @@ fn failed_start(why: str) -> Started {
     }
 }
 
+// The same after `held` was opened for the child: a start that is tried
+// again must leave no descriptor behind, or the attempts themselves would
+// use up what they wait for.
+fn give_up(held: List[int], step: str, e: str, n: int) -> Started {
+    for fd in held {
+        var f = fs.File { fd: fd }
+        fs.close(take f) else |_| {}
+    }
+    failed_start(step, e, n)
+}
+
 /// Fork and start `p`'s program. The parent gets the child and the read
 /// ends of its pipes at once; `exec_result` then says whether the exec
 /// happened.
 pub fn start(p: Plan) -> Started {
     let status = process.pipe() else |e| {
-        return failed_start("no status pipe: {e}")
+        return failed_start("no status pipe", "{e}", os_error())
     }
+    var held = [status.read.fd, status.write.fd]
     let nul = fs.open("/dev/null") else |e| {
-        return failed_start("/dev/null: {e}")
+        return give_up(held, "/dev/null", "{e}", os_error())
     }
+    (mut held).push(nul.fd)
     let out = open_out(p.out) else |e| {
-        return failed_start("stdout: {e}")
+        return give_up(held, "stdout", "{e}", os_error())
+    }
+    if out.fd != 2 {
+        (mut held).push(out.fd)
     }
     var err = fs.File { fd: out.fd }
     if p.err != OUT_SAME {
         err = open_out(p.err) else |e| {
-            return failed_start("stderr: {e}")
+            return give_up(held, "stderr", "{e}", os_error())
+        }
+        if err.fd != 2 {
+            (mut held).push(err.fd)
         }
     }
     var c = process.from_argv(p.argv)
@@ -462,15 +544,17 @@ pub fn start(p: Plan) -> Started {
     var ready_write = fs.File { fd: -1 }
     if p.ready_fd > 0 {
         let rp = process.pipe() else |e| {
-            return failed_start("no readiness pipe: {e}")
+            return give_up(held, "no readiness pipe", "{e}", os_error())
         }
+        (mut held).push(rp.read.fd)
+        (mut held).push(rp.write.fd)
         process.set_fd(mut c, p.ready_fd, rp.write)
         ready = rp.read
         ready_write = rp.write
         has_ready = true
     }
     let f = process.fork() else |e| {
-        return failed_start("fork: {e}")
+        return give_up(held, "fork", "{e}", os_error())
     }
     if process.is_child(f) {
         var w = fs.File { fd: status.write.fd }
@@ -480,7 +564,9 @@ pub fn start(p: Plan) -> Started {
             process.exit(126)
         }
         process.exec(c, p.env) else |e| {
-            fs.write(mut w, "{e}") else |_| {}
+            let n = os_error()
+            let what = if "{e}" == "io" then shortage(n) else ""
+            fs.write(mut w, if what != "" then SHORT + what else "{e}") else |_| {}
         }
         process.exit(127)
     }
@@ -501,6 +587,7 @@ pub fn start(p: Plan) -> Started {
     }
     Started {
         ok: true,
+        short: false,
         why: "",
         pid: f.pid,
         child: process.Child { slot: f.child.slot },

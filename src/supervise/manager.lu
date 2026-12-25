@@ -458,7 +458,9 @@ fn check(mut m: Mgr, i: int) {
     }
     let p = prepare(m.root, m.units[i], m.procs[i].inv + 1)
     if !p.ok {
-        if p.skipped {
+        if p.short {
+            feed(mut m, "start-short {name} {p.why}")
+        } else if p.skipped {
             feed(mut m, "condition-false {name} {p.why}")
         } else {
             feed(mut m, "refused {name} {p.why}")
@@ -472,12 +474,12 @@ fn fork_main(mut m: Mgr, i: int, n: int) {
     let name = m.units[i].name
     let p = plan_of(m.root, m.units[i], n)
     if !p.ok {
-        feed(mut m, "exec-failed {name} {p.why}")
+        feed(mut m, "{if p.short then "start-short" else "exec-failed"} {name} {p.why}")
         return
     }
     let st = start(p.plan)
     if !st.ok {
-        feed(mut m, "exec-failed {name} {st.why}")
+        feed(mut m, "{if st.short then "start-short" else "exec-failed"} {name} {st.why}")
         return
     }
     m.procs[i].pid = st.pid
@@ -498,6 +500,10 @@ fn fork_main(mut m: Mgr, i: int, n: int) {
 fn run_aux(mut m: Mgr, i: int, kind: int, argv: List[str]) {
     let name = m.units[i].name
     let p = plan_of(m.root, m.units[i], m.procs[i].inv)
+    if kind == AUX_PRE && p.short {
+        feed(mut m, "start-short {name} {p.why}")
+        return
+    }
     if !p.ok {
         aux_ended(mut m, i, kind, 127)
         return
@@ -506,6 +512,10 @@ fn run_aux(mut m: Mgr, i: int, kind: int, argv: List[str]) {
     plan.argv = argv
     plan.ready_fd = 0
     let st = start(plan)
+    if kind == AUX_PRE && st.short {
+        feed(mut m, "start-short {name} {st.why}")
+        return
+    }
     if !st.ok {
         aux_ended(mut m, i, kind, 127)
         return
@@ -519,12 +529,38 @@ fn run_aux(mut m: Mgr, i: int, kind: int, argv: List[str]) {
 
 fn aux_ended(mut m: Mgr, i: int, kind: int, status: int) {
     let name = m.units[i].name
+    // A pre whose exec was refused for a shortage never ran: its child said
+    // so on the status pipe before it ended.
+    let said = if kind == AUX_PRE then said_on(m.procs[i].aux_status) else ""
     close_fd(m.procs[i].aux_status)
     m.procs[i].aux_status = -1
     m.procs[i].aux = AUX_NONE
     m.procs[i].aux_pid = 0
     m.procs[i].aux_slot = -1
+    if said.starts_with(SHORT) {
+        feed(mut m, "start-short {name} {said[SHORT.len..said.len]}")
+        return
+    }
     feed(mut m, "{aux_word(kind)}-ended {name} {end_words(status)}")
+}
+
+// What a started child wrote on its status pipe, read to the pipe's end:
+// "" when its program was executed. The pipe stays open.
+fn said_on(fd: int) -> str {
+    if fd < 0 {
+        return ""
+    }
+    var st = Started {
+        ok: true,
+        short: false,
+        why: "",
+        pid: 0,
+        child: process.Child { slot: -1 },
+        status: fs.File { fd: fd },
+        ready: fs.File { fd: -1 },
+        has_ready: false,
+    }
+    exec_result(mut st)
 }
 
 // ready = "forked": the main process is pid_file's, which must be a live
@@ -594,16 +630,7 @@ fn status_done(mut m: Mgr, i: int) {
     if fd < 0 {
         return
     }
-    var st = Started {
-        ok: true,
-        why: "",
-        pid: 0,
-        child: process.Child { slot: -1 },
-        status: fs.File { fd: fd },
-        ready: fs.File { fd: -1 },
-        has_ready: false,
-    }
-    let said = exec_result(mut st)
+    let said = said_on(fd)
     unwatch(mut m, m.procs[i].status_key)
     m.procs[i].status_key = -1
     close_fd(fd)
@@ -611,6 +638,8 @@ fn status_done(mut m: Mgr, i: int) {
     let name = m.units[i].name
     if said == "" {
         feed(mut m, "exec-ok {name}")
+    } else if said.starts_with(SHORT) {
+        feed(mut m, "start-short {name} {said[SHORT.len..said.len]}")
     } else {
         feed(mut m, "exec-failed {name} {said}")
     }
