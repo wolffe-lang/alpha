@@ -124,7 +124,7 @@ own, that is not reached after it. A stage can never be in `conflicts`, and no u
 | `stop_exec` | array of strings | none | a command run to stop it, before the signal |
 | `stop_timeout` | duration | `"10s"` | then SIGKILL to what is left (in `stop_scope`) |
 | `stop_scope` | string | `"group"` | what a stop and a restart end: `"group"` (every process the service started) or `"main"` (the main process; the rest stay in the service's group) |
-| `shutdown` | string | `"stop"` | `"stop"` at shutdown, or `"leave"` it for the kernel's end |
+| `shutdown` | string | `"stop"` | `"stop"` at shutdown, or `"leave"` it for the kernel's end; either way it is not started again |
 | `reload_signal` | signal | none | `alpha reload NAME` sends it to the main process |
 | `reload_exec` | array of strings | none | or runs this command |
 | `pre` | array of strings | none | one command run before `exec`, with the same user and environment; it must exit 0 |

@@ -128,6 +128,7 @@ When the main process of a `running` unit has ended, or a start has failed, and 
   as a start, whichever step it had reached. When there are `burst_count` or more, the unit is `failed` (cause `burst: N starts within T`).
   Otherwise it is in `backoff` for `min(backoff[0] × 2^k, backoff[1])`, `k` being the number of starts from
   `backoff` since the counts were last cleared, and then starts again (1.2), counting a restart.
+- Once the manager stops its units for good (2.4) nothing is started again: the unit is `inactive`.
 - **The counts are cleared** (the starts within the window, and `k`) when the unit has been `running` for
   `healthy_after` without a break, and by an explicit start or restart.
 
@@ -275,7 +276,16 @@ stops the manager.
 TERM or INT stops every unit (1.4) but those with `shutdown = "leave"`, as a stop of each in the byte order of the
 units' names. When none of the others is `waiting`, `starting`, `running`, `reloading`, `stopping`, `done` or in
 `backoff`, and no command of 2.2 runs, the manager writes its state file and exits 0, leaving the units it left
-running. A second TERM changes nothing. HUP is ignored, said once: rereading the units comes in a later version.
+running. A second TERM changes nothing.
+
+**From TERM or INT on, no unit's program is started.** A unit with `shutdown = "leave"` is not touched while its
+program runs, one not yet ready included. If its program has not run yet (the unit is `waiting`, in `backoff`, or
+`starting` before its program's own start, `pre` included, which is killed), or it is being stopped to start again,
+it ends `inactive`, `stopped by request`. If it ends by itself, the restart rule (1.5) no longer applies: it is
+`inactive` with the cause of its end, whatever that was. A start or a restart asked for by a client is refused
+(`stopping`, 3.4).
+
+HUP is ignored, said once: rereading the units comes in a later version.
 
 ### 2.5 The state file
 
@@ -328,6 +338,7 @@ A request is `{"v":1,"op":OP}` with `"unit":NAME` for the operations that take a
 | `unsupported` | a start or restart of a unit that holds a `[socket]` or `[timer]` (1.7) |
 | `not-reloadable` | a reload of a unit with neither `reload_signal` nor `reload_exec` |
 | `not-running` | a reload of a unit that is not `running` |
+| `stopping` | a start or restart after the manager was told to stop (2.4) |
 | `busy` | the client is past a bound of 3.7; the connection is then closed |
 
 ### 3.5 Authority
