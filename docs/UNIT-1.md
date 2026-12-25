@@ -752,7 +752,8 @@ fork and the exec, so the program begins in a known state whatever state the man
    the lines of `env_file`, then `env`, a later entry replacing an earlier one of the same name. Nothing of the
    manager's own environment is passed.
 9. The exec of `exec`. If it fails, the manager hears why (the error's name) and the start fails; the program is
-   never counted as started.
+   never counted as started. A step refused for want of a process, memory or a descriptor is a shortage, which the
+   restart rule handles (docs/CONTROL-1.md 1.2).
 
 Before any of this, the manager checks the facts that can change between checks (section 5, step 5): first each
 `[condition]`, in the order `path_exists`, `path_missing`, `cmdline_has`, `cmdline_lacks`; then that `exec[0]`

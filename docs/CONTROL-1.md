@@ -60,7 +60,11 @@ restart also clears `failed` and the restart counts of 1.5.
 5. **A failed start** is any of: the ready timeout passing, the program ending before it is ready, the descriptor
    closed without a newline, and the main process not found. The unit stops what is left (1.4) and then the restart
    rule (1.5) decides. **A program that cannot be executed** (the manager hears the failed exec) leaves the unit
-   `failed` at once: the restart rule does not apply to it, nor to a failed `pre` or a refused fact.
+   `failed` at once: the restart rule does not apply to it, nor to a `pre` that ran and failed or a refused fact.
+6. **A shortage is different.** When the host has no process, memory or descriptor to give (EAGAIN, ENOMEM, ENFILE or
+   EMFILE) for a step of the start, nothing ran and the next moment may do: the restart rule (1.5) decides, with the
+   cause `cannot start: <what>`. That holds for the reading of a fact, for starting `pre`, and for the program's own
+   pipes, output, fork and exec. There is nothing to stop, so no signal is sent and `post_stop` does not run.
 
 A stop asked while `pre` runs ends `pre` with SIGKILL.
 
@@ -120,8 +124,8 @@ When the main process of a `running` unit has ended, or a start has failed, and 
   `"never"` the default.)
 - When it does not apply, the unit is `inactive` after an exit of 0 (cause `exited 0`) and `failed` after a failure.
 - When it applies, the unit's **starts** within the last `burst_window` are counted, the start that just ended
-  included; a start counts while less than `burst_window` has passed since it. When there are `burst_count` or
-  more, the unit is `failed` (cause `burst: N starts within T`).
+  included; a start counts while less than `burst_window` has passed since it. An attempt that a shortage ended counts
+  as a start, whichever step it had reached. When there are `burst_count` or more, the unit is `failed` (cause `burst: N starts within T`).
   Otherwise it is in `backoff` for `min(backoff[0] × 2^k, backoff[1])`, `k` being the number of starts from
   `backoff` since the counts were last cleared, and then starts again (1.2), counting a restart.
 - **The counts are cleared** (the starts within the window, and `k`) when the unit has been `running` for
@@ -164,6 +168,7 @@ in the largest unit that divides them exactly (`30s`, `1min`, `1500ms`). A signa
 | `closed descriptor <n> without a newline` | `ready = "fd:N"` |
 | `the main process was not found: <text>` | `ready = "forked"` |
 | `exec failed: <errno>` | the program could not be executed; `<errno>` is the error's name as the manager hears it (`not_found`) |
+| `cannot start: no process`, `cannot start: no memory`, `cannot start: no descriptor` | a shortage (1.2) |
 | `pre exited <n>`, `pre killed by signal <signal>` | `pre` failed |
 | `burst: <n> starts within <duration>` | the burst limit |
 | `stopped by request` | a stop that was asked for |
