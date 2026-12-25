@@ -773,8 +773,8 @@ fn sorted_strs(xs: List[str]) -> List[str] {
     out
 }
 
-fn fork(mut s: Set, i: int) {
-    s.runs[i].inv += 1
+// This moment counted as a start of the unit's (1.5).
+fn count_start(mut s: Set, i: int) {
     // A start older than the burst window never counts again: drop it, so
     // a unit restarted for months keeps a short list.
     var kept = List[int]()
@@ -788,6 +788,11 @@ fn fork(mut s: Set, i: int) {
     for t in kept {
         (mut s.runs[i].starts).push(t)
     }
+}
+
+fn fork(mut s: Set, i: int) {
+    s.runs[i].inv += 1
+    count_start(mut s, i)
     s.runs[i].phase = PH_EXEC
     s.runs[i].main_alive = true
     s.runs[i].group_empty = false
@@ -909,6 +914,22 @@ fn start_failed(mut s: Set, i: int, cause: str) {
     put(mut s.runs[i].end_cause, cause)
     s.runs[i].end_fail = true
     begin_stop(mut s, i, false, NEXT_RULE)
+}
+
+// A step of the start had no process, memory or descriptor to go on with
+// (1.2): nothing ran, so there is nothing to stop, and the restart rule
+// decides. Before the program's own fork the attempt is counted here.
+fn start_short(mut s: Set, i: int, what: str) {
+    if s.runs[i].phase != PH_EXEC {
+        count_start(mut s, i)
+    }
+    s.runs[i].t_ready = NO_TIME
+    s.runs[i].main_alive = false
+    s.runs[i].group_empty = true
+    s.runs[i].phase = PH_NONE
+    put(mut s.runs[i].end_cause, "cannot start: {what}")
+    s.runs[i].end_fail = true
+    restart_rule(mut s, i)
 }
 
 fn main_ended(mut s: Set, i: int, cause: str, clean: bool) {
@@ -1225,6 +1246,12 @@ fn on_event(mut s: Set, verb: str, i: int, words: List[str]) {
             s.runs[i].main_alive = false
             s.runs[i].group_empty = true
             set_state(mut s, i, ST_FAILED, "exec failed: {rest_of(words, 3)}")
+        }
+    } else if verb == "start-short" {
+        if st == ST_STARTING && (ph == PH_CHECK || ph == PH_PRE || ph == PH_EXEC) {
+            start_short(mut s, i, rest_of(words, 3))
+        } else if st == ST_STOPPING && ph == PH_PRE_KILL {
+            finish_stop(mut s, i)
         }
     } else if verb == "ready" {
         if st == ST_STARTING && (ph == PH_EXEC || ph == PH_WAIT) && sp.ready == READY_FD {

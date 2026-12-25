@@ -19,6 +19,8 @@
 //   pre-ended U exit N|signal S
 //   exec-ok U                  the program was executed
 //   exec-failed U ERRNO        it could not be
+//   start-short U no WHAT      a step of the start had no process, memory or
+//                              descriptor to go on with
 //   ready U, ready-closed U    a newline on fd:N, or N closed without one
 //   main-ended U exit N|signal S
 //   main-found U, main-lost U TEXT   ready = "forked": the main process
