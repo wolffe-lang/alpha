@@ -1,0 +1,1 @@
+A left unit that waits for another when the shutdown begins is not started once that one has settled.

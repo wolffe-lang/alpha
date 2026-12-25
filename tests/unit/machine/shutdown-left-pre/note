@@ -1,0 +1,1 @@
+A left unit whose pre runs when the shutdown begins: pre is killed, and its program never starts.

@@ -1,0 +1,23 @@
+@0 > boot
+@0 stage early reached
+@0 stage base reached
+@0 stage network reached
+@0 stage time reached
+@0 a: inactive -> waiting (waiting for b)
+@0 b: inactive -> starting
+@0 b: do check
+@0 > checked b
+@0 b: do fork 1
+@1 > exec-ok b
+@10 > shutdown
+@10 a: waiting -> inactive (stopped by request)
+@10 > stop b
+@10 b: starting -> stopping
+@10 b: do signal group TERM
+@11 > group-empty b
+@11 > main-ended b signal TERM
+@11 b: stopping -> inactive (stopped by request)
+@11 stage multi-user reached
+@5000 > end
+= a: inactive (stopped by request); invocations 0; restarts 0
+= b: inactive (stopped by request); invocations 1; restarts 0

@@ -1,0 +1,1 @@
+A left unit that waits in backoff when the shutdown begins is not started again.

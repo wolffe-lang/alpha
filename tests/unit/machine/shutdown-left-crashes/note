@@ -1,0 +1,1 @@
+A left unit that crashes during the shutdown is inactive too, not failed: its cause says how it ended.

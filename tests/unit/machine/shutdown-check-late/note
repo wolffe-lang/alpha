@@ -1,0 +1,1 @@
+The checks of a unit's start pass after the shutdown began, before its stop is asked for: its program is not started.

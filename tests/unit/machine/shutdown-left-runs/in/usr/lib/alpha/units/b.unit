@@ -1,0 +1,7 @@
+alpha = 1
+enable = true
+
+[run]
+exec = ["/bin/b"]
+ready = "fd:3"
+shutdown = "leave"

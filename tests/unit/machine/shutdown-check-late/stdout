@@ -1,0 +1,14 @@
+@0 > boot
+@0 stage early reached
+@0 stage base reached
+@0 stage network reached
+@0 stage time reached
+@0 a: inactive -> starting
+@0 a: do check
+@5 > shutdown
+@6 > checked a
+@6 a: starting -> inactive (stopped by request)
+@6 stage multi-user reached
+@7 > stop a
+@5000 > end
+= a: inactive (stopped by request); invocations 0; restarts 0

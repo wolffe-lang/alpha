@@ -1,0 +1,1 @@
+What the shutdown leaves alone: a left unit that runs, and one whose program has started and is not yet ready, which still becomes running.

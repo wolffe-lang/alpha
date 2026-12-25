@@ -1,0 +1,1 @@
+A unit left running at shutdown that ends by itself is not started again, whatever its restart says: it is inactive, with the cause of its end.

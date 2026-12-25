@@ -1,0 +1,23 @@
+@0 > boot
+@0 stage early reached
+@0 stage base reached
+@0 stage network reached
+@0 stage time reached
+@0 a: inactive -> starting
+@0 a: do check
+@0 b: inactive -> starting
+@0 b: do check
+@0 > checked a
+@0 a: do fork 1
+@0 > checked b
+@0 b: do fork 1
+@2 > exec-ok a
+@2 a: starting -> running
+@2 > exec-ok b
+@10 > shutdown
+@12 > ready b
+@12 b: starting -> running
+@12 stage multi-user reached
+@5000 > end
+= a: running; invocations 1; restarts 0
+= b: running; invocations 1; restarts 0

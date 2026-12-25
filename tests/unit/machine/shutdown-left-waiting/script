@@ -1,0 +1,8 @@
+0 boot
+0 checked b
+1 exec-ok b
+10 shutdown
+10 stop b
+11 group-empty b
+11 main-ended b signal TERM
+5000 end

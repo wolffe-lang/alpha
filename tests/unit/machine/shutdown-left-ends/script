@@ -1,0 +1,7 @@
+0 boot
+0 checked a
+2 exec-ok a
+10 shutdown
+11 group-empty a
+11 main-ended a exit 0
+5000 end
