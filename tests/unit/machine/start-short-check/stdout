@@ -1,0 +1,19 @@
+@0 > boot
+@0 stage early reached
+@0 stage base reached
+@0 stage network reached
+@0 stage time reached
+@0 a: inactive -> starting
+@0 a: do check
+@1 > start-short a no descriptor
+@1 a: starting -> backoff (cannot start: no descriptor; next start @101)
+@101 a: timer backoff
+@101 a: backoff -> starting
+@101 a: do check
+@101 > checked a
+@101 a: do fork 1
+@102 > exec-ok a
+@102 a: starting -> running
+@102 stage multi-user reached
+@200 > end
+= a: running; invocations 1; restarts 1

@@ -1,0 +1,6 @@
+0 boot
+0 start-short a no descriptor
+100 checked a
+100 start-short a no process
+300 start-short a no descriptor
+400 end

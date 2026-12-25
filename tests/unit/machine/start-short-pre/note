@@ -1,0 +1,1 @@
+A pre that could not be started for want of memory is tried again like any other start; post_stop does not run, since nothing had started. A pre that ran and failed is start-pre-failed.

@@ -1,0 +1,24 @@
+@0 > boot
+@0 stage early reached
+@0 stage base reached
+@0 stage network reached
+@0 stage time reached
+@0 a: inactive -> starting
+@0 a: do check
+@0 > start-short a no descriptor
+@0 a: starting -> backoff (cannot start: no descriptor; next start @100)
+@100 a: timer backoff
+@100 a: backoff -> starting
+@100 a: do check
+@100 > checked a
+@100 a: do fork 1
+@100 > start-short a no process
+@100 a: starting -> backoff (cannot start: no process; next start @300)
+@300 a: timer backoff
+@300 a: backoff -> starting
+@300 a: do check
+@300 > start-short a no descriptor
+@300 a: starting -> failed (burst: 3 starts within 10s)
+@300 stage multi-user reached
+@400 > end
+= a: failed (burst: 3 starts within 10s); invocations 1; restarts 2

@@ -1,0 +1,7 @@
+0 boot
+0 checked a
+1 start-short a no memory
+101 checked a
+103 pre-ended a exit 0
+104 exec-ok a
+200 end

@@ -1,0 +1,5 @@
+0 boot
+1 start-short a no descriptor
+101 checked a
+102 exec-ok a
+200 end

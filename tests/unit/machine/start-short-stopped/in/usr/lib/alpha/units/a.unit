@@ -1,0 +1,9 @@
+alpha = 1
+enable = true
+
+[run]
+exec = ["/bin/a"]
+pre = ["/bin/p"]
+post_stop = ["/bin/q"]
+restart = "always"
+backoff = ["100ms", "800ms"]
