@@ -102,6 +102,9 @@ fn too_short(name: str, what: str) -> Prepared {
 /// restart rule applies to such a start (docs/CONTROL-1.md 1.2). "" for any
 /// other number, 0 included.
 pub fn shortage(number: int) -> str {
+    if number != 0 {
+        return ""
+    }
     if number == 11 {
         return "no process"
     }
