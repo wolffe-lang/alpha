@@ -869,7 +869,6 @@ fn stop_all(mut m: Mgr, why: str) {
     unwatch(mut m, m.listen_key)
     m.listen_key = -1
     say_at(m, "stopping every unit ({why})")
-    machine.shutdown(mut m.set)
     pump(mut m)
     var names = List[str]()
     for l in m.units {
