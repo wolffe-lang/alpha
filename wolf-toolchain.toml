@@ -3,38 +3,36 @@
 # digests below; tools/lib-toolchain.sh refuses a staged wolf or lupin whose
 # `--version` first line differs from `version_line`.
 #
-# wolf v0.2.42 (tag v0.2.42 -> 95e4053f) and lupin v0.1.63 (tag v0.1.63 ->
-# 2becebc4, unchanged from the previous pin): the whole published release
-# archives, each digest the release's own. Every wolf archive was read twice,
-# equal, on each of three hosts.
+# wolf v0.2.48 (tag v0.2.48 -> 0962f61a) and lupin v0.1.64 (tag v0.1.64 ->
+# 2c8aa5ec): the whole published release archives, each digest the release's
+# own.
 #
-# The std pin is wolf-std d58f9e1c (tree 547c2e59), the std the wolf 0.2.42
-# archive bundles. From the previous pin, c339a471 (tree f617e5aa),
-# only std/fs/fs.lu changes: std.fs grows the wrappers of the released fs
-# builtins, and no code line goes. std.poll's one wait over files, sockets and
-# signals, which the manager's event loop is built on, is unchanged.
-# tools/fetch-toolchain stages the std at this pin in place of the bundled
-# tree, never over it.
+# The std pin is wolf-std 20e8daba (tree f48084ef), the std the wolf 0.2.48
+# archive bundles. From the previous pin, d58f9e1c (tree 547c2e59), std.net,
+# std.time and the experimental TLS client change; std.poll's one wait over
+# files, sockets and signals, which the manager's event loop is built on, does
+# not. tools/fetch-toolchain stages the std at this pin in place of the
+# bundled tree, never over it.
 
 [wolf]
-version = "0.2.42"
+version = "0.2.48"
 repo = "wolffe-lang/wolf-lang"
-rev = "95e4053fc4cb818e18454057bc5557f75d5571c3"
-version_line = "wolf 0.2.42 (wolfgang, pin 95e4053)"
-aarch64-apple-darwin = "0ff7cdd717795bb239622a51078667a46312c2f386656496fc8fb90642c9ef98"
-x86_64-unknown-linux-gnu = "6c4e02cefc1caf58b3fdf53364723ffac6d7be24c57ed6a739f7cf09271d179c"
-aarch64-unknown-linux-gnu = "4fa46005b75e753e364d07ebe65eaba4432e080a486582198801cd1a93d652b0"
+rev = "0962f61a369908a77fffa76163e9b9538c5e3355"
+version_line = "wolf 0.2.48 (wolfgang, pin 0962f61)"
+aarch64-apple-darwin = "8e181bafdcd24606f6854feb36d29a397551b4f43aeacfa706595444300a736e"
+x86_64-unknown-linux-gnu = "1014260c459db67110a3f6973a50772313cb972e0bb02b2c4c764ca676fd89bf"
+aarch64-unknown-linux-gnu = "cdcaa5a45bf2bf209f43648cf961d9ed7df2a3438e5c7368b31fa69494d04da8"
 
 [lupin]
-version = "0.1.63"
+version = "0.1.64"
 repo = "wolffe-lang/wolf-interp"
-rev = "2becebc40bfb897de99c8e38f972566a5ae3059b"
-version_line = "lupin 0.1.63 (wolf-interp, reference interpreter at pin 5f1f1c9)"
-aarch64-apple-darwin = "8e6a14d7192170275af558f7258f1705c70ea9b7b7721ef87db9949d20d4482a"
-x86_64-unknown-linux-gnu = "45e71c6f8f577f045312d58be28e70abd5f94f2160740043976da041501df554"
-aarch64-unknown-linux-gnu = "3a8e83f26cf24a3a40450e1508fe66b51abdf53d077107dcac33f3768fd92a6e"
+rev = "2c8aa5ec48552e3b2fd4039cad1f23aca50f3bdd"
+version_line = "lupin 0.1.64 (wolf-interp, reference interpreter at pin 5f1f1c9)"
+aarch64-apple-darwin = "b8c153dcc3e0f88d53de905cb9b89604ed5ff0de2e057a5056ee9b08a8ac586d"
+x86_64-unknown-linux-gnu = "4a88f2af64298e8972f65052ddf438ac4e9a5dbd52cd0423b32de88267aea882"
+aarch64-unknown-linux-gnu = "6cd048c0d73dafb63403a4409157ebff476c7a2738d81b1a04406b8fe023f329"
 
 [std]
 repo = "wolffe-lang/wolf-std"
-rev = "d58f9e1ce3af39b65a1502db21c7e6656b9f2b64"
-tree = "547c2e59f78c1687def8c68a40e8f8bcc509637b"
+rev = "20e8daba49745fa56d92bfd3d6a3c76de0457f4d"
+tree = "f48084ef4ff4b1cfbc8794ca23b4ed95c21fe316"
