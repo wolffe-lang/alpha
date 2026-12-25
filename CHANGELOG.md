@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The toolchain moves to wolf 0.2.48 and lupin 0.1.64, pinned by digest, and the std pin to wolf-std `20e8daba`, the
+  std 0.2.48 bundles. Nothing in alpha's own code changes.
 - alpha's version is 0.1.0, in `src/wolf.pkg` and in `version()` (`src/cli/cli.lu`); `alpha --version` and the
   manager's first line say it, the manager's from that one function rather than a second copy of the number.
   `tools/check-version` fails when the two disagree, when the version is 0.0.0, when a program source writes the
