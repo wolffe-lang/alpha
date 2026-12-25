@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A start the host is briefly too short to make is tried again (#31). When there is no process, memory or descriptor
+  to give (EAGAIN, ENOMEM, ENFILE or EMFILE) for a step of a start, the unit goes by its `restart`, `backoff` and
+  `burst_count` with the cause `cannot start: no process` (or `memory`, `descriptor`), where it was left `failed`
+  for good. A `pre` that could not be started is treated the same way; one that ran and failed still leaves the unit
+  `failed` at once, as do a missing program, one that cannot be executed and a refused fact. A `/etc/passwd` or
+  `/etc/group` that cannot be read for that reason is no longer taken for a missing user or for no groups.
 - The toolchain moves to wolf 0.2.48 and lupin 0.1.64, pinned by digest, and the std pin to wolf-std `20e8daba`, the
   std 0.2.48 bundles. Nothing in alpha's own code changes.
 - alpha's version is 0.1.0, in `src/wolf.pkg` and in `version()` (`src/cli/cli.lu`); `alpha --version` and the
