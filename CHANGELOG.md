@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Nothing is started during a shutdown (#33). A unit with `shutdown = "leave"` that ended by itself after the manager
+  got TERM went by its restart rule, and was started again if another unit took longer to stop than its backoff. Now
+  it is `inactive` with the cause of its end. One that was waiting, in `backoff`, being restarted or still running its
+  `pre` when TERM came stays down too; the manager kills that `pre` where it waited for it, up to `ready_timeout`.
+  A client's `start` or `restart` is refused with a new word of the control protocol, `stopping`.
 - A start the host is briefly too short to make is tried again (#31). When there is no process, memory or descriptor
   to give (EAGAIN, ENOMEM, ENFILE or EMFILE) for a step of a start, the unit goes by its `restart`, `backoff` and
   `burst_count` with the cause `cannot start: no process` (or `memory`, `descriptor`), where it was left `failed`
